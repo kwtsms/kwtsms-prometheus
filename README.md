@@ -32,7 +32,7 @@ Prometheus  --alerts-->  Alertmanager  --webhook-->  kwtsms-prometheus  --SMS-->
 
 - Alertmanager (webhook payload version 4; tested with the current prom/alertmanager image, 2026-11-06).
 - Outbound HTTPS to `www.kwtsms.com`.
-- A kwtSMS account with API access. [Sign up free](https://www.kwtsms.com/signup/).
+- A kwtSMS account with API access. [Sign up free](https://www.kwtsms.com/cportal/signup/?utm_source=prometheus&utm_medium=readme&utm_campaign=integrations).
 
 ## Run it
 
