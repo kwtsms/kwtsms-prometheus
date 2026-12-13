@@ -110,6 +110,10 @@ Every SMS uses credits. `group_by`, `group_interval` and `repeat_interval` decid
 related alerts, and repeat no more than every few hours. Route only critical alerts to the SMS receiver. Watch your
 kwtSMS balance: at zero, sending stops with `ERR010` in the log.
 
+Alertmanager retries a webhook only on a 5xx answer. A notification refused with HTTP 429 (over `MAX_SMS_PER_MINUTE`)
+is not retried: Alertmanager sends it again at the next `group_interval`. Set the cap above your normal alert
+rate.
+
 ## Troubleshooting
 
 The service logs one line per notification. Common kwtSMS errors: `ERR003` wrong API login, `ERR010` zero balance,
