@@ -22,7 +22,7 @@ import (
 	kwtsms "github.com/kwtsms/kwtsms-go"
 )
 
-const version = "1.0.0"
+const version = "1.1.0"
 
 // Config is read once at start.
 type Config struct {
@@ -136,8 +136,8 @@ func BuildMessage(p Payload, maxPages int) string {
 	} else {
 		for _, a := range p.Alerts {
 			s := firstNonEmpty(a.Annotations["summary"], a.Annotations["description"], a.Labels["instance"])
-			// 2026-11-16 21:56 +03: a group without a common alertname (Grafana groups by folder or labels, and
-			// Alertmanager with group_by other than alertname) names each alert, else the SMS does not say what fired. int-grafana.
+			// A group without a common alertname (Grafana folders, or group_by without alertname) names each alert,
+			// else the SMS does not say what fired.
 			if p.CommonLabels["alertname"] == "" && a.Labels["alertname"] != "" {
 				s = strings.TrimSpace(a.Labels["alertname"] + ": " + s)
 				s = strings.TrimSuffix(s, ":")
@@ -177,11 +177,27 @@ func Truncate(text string, maxPages int) string {
 	if maxPages > 1 {
 		limit = multi * maxPages
 	}
-	if utf8.RuneCountInString(text) <= limit {
+	if smsLen(text, unicode) <= limit {
 		return text
 	}
 	r := []rune(text)
-	return strings.TrimRight(string(r[:limit-3]), " \n") + "..."
+	for len(r) > 0 && smsLen(string(r), unicode) > limit-3 {
+		r = r[:len(r)-1]
+	}
+	return strings.TrimRight(string(r), " \n") + "..."
+}
+
+// smsLen counts characters as a phone network does: in a GSM text, [ ] { } \ ^ ~ and | take two places.
+func smsLen(text string, unicode bool) int {
+	n := utf8.RuneCountInString(text)
+	if !unicode {
+		for _, c := range text {
+			if strings.ContainsRune("[]{}\\^~|", c) {
+				n++
+			}
+		}
+	}
+	return n
 }
 
 // dedupeKey identifies one notification: Alertmanager sends the same group, status and alerts again on a retry.
@@ -275,7 +291,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	res, err := s.client.SendMulti(numbers, BuildMessage(p, s.cfg.MaxPages), s.cfg.Sender)
 	if err == nil && res != nil && res.Result == "OK" {
-		log.Printf("sent status=%s numbers=%d points=%d msg-id=%s balance=%v test=%v",
+		log.Printf("sent status=%s numbers=%d points=%v msg-id=%s balance=%v test=%v",
 			p.Status, res.Numbers, res.PointsCharged, res.MsgID, res.BalanceAfter, s.cfg.TestMode)
 		fmt.Fprintln(w, "sent")
 		return
@@ -299,7 +315,6 @@ func main() {
 	cfg := LoadConfig()
 	client, err := kwtsms.New(cfg.Username, cfg.Password,
 		kwtsms.WithSenderID(cfg.Sender), kwtsms.WithTestMode(cfg.TestMode), kwtsms.WithLogFile(""),
-		// 2026-11-06 20:20 +03: renamed from kwtsms-alertmanager (Boss: the name people search for is Prometheus).
 		kwtsms.WithAppName("kwtsms-prometheus/"+version),
 		kwtsms.WithHTTPClient(&http.Client{Timeout: 8 * time.Second}))
 	if err != nil {

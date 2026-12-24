@@ -198,8 +198,8 @@ func TestHealthz(t *testing.T) {
 	}
 }
 
-// 2026-11-16 21:56 +03: Grafana contact point "Webhook" posts an Alertmanager-shaped body (version "1", plus title,
-// state, message, orgId). A group without a common alertname lists each alert by name. int-grafana.
+// Grafana contact point "Webhook" posts an Alertmanager-shaped body (version "1", plus title,
+// state, message, orgId). A group without a common alertname lists each alert by name.
 func TestGrafanaWebhookPayload(t *testing.T) {
 	grafana := `{"receiver":"kwtsms","status":"firing","orgId":1,"version":"1","groupKey":"{}:{}","truncatedAlerts":0,
 "title":"[FIRING:2] (blue)","state":"alerting","message":"**Firing**",
@@ -219,5 +219,15 @@ func TestGrafanaWebhookPayload(t *testing.T) {
 	rec := post(s, "/alert?to=99912345678", "Bearer "+token, grafana)
 	if rec.Code != http.StatusOK || len(f.msgs) != 1 || f.msgs[0] != want {
 		t.Fatalf("code %d msgs %q", rec.Code, f.msgs)
+	}
+}
+
+func TestTruncateCountsBracketsTwice(t *testing.T) {
+	msg := "[FIRING:1] " + strings.Repeat("a", 148) // 159 characters, 161 places
+	if got := Truncate(msg, 1); got == msg || smsLen(got, false) > 160 {
+		t.Fatalf("text with brackets must fit one page: %d places", smsLen(got, false))
+	}
+	if msg = "[FIRING:1] " + strings.Repeat("a", 147); Truncate(msg, 1) != msg {
+		t.Fatal("160 places fit one page and must not be cut")
 	}
 }
