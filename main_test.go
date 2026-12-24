@@ -231,3 +231,13 @@ func TestTruncateCountsBracketsTwice(t *testing.T) {
 		t.Fatal("160 places fit one page and must not be cut")
 	}
 }
+
+func TestTruncateIsFastOnHugeText(t *testing.T) {
+	start := time.Now()
+	if got := Truncate(strings.Repeat("[a]", 300000), 2); smsLen(got, false) > 306 {
+		t.Fatalf("too long: %d", smsLen(got, false))
+	}
+	if d := time.Since(start); d > time.Second {
+		t.Fatalf("took %s", d)
+	}
+}
