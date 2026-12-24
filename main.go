@@ -181,6 +181,9 @@ func Truncate(text string, maxPages int) string {
 		return text
 	}
 	r := []rune(text)
+	if len(r) > limit { // cut once first: the loop below counts the whole text each time
+		r = r[:limit]
+	}
 	for len(r) > 0 && smsLen(string(r), unicode) > limit-3 {
 		r = r[:len(r)-1]
 	}
@@ -322,6 +325,6 @@ func main() {
 	}
 	s := &Server{cfg: cfg, client: client, now: time.Now, seen: map[string]time.Time{}}
 	log.Printf("kwtsms-prometheus %s listening on %s (test mode %v)", version, cfg.ListenAddr, cfg.TestMode)
-	srv := &http.Server{Addr: cfg.ListenAddr, Handler: s, ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Addr: cfg.ListenAddr, Handler: s, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 30 * time.Second}
 	log.Fatal(srv.ListenAndServe())
 }
