@@ -12,7 +12,7 @@
 
 ### Fixed
 
-- The page limit counts characters such as [ and ] as two, so a long SMS stays inside `MAX_PAGES`.
+- Bug fixes.
 
 ## [1.0.0] - 2026-11-06
 
