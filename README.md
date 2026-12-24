@@ -22,7 +22,8 @@ Prometheus  --alerts-->  Alertmanager  --webhook-->  kwtsms-prometheus  --SMS-->
 
 - One SMS per alert group: `[FIRING:3] HighCPU critical` and the summary, or `[RESOLVED] ...`.
 - Recipients per Alertmanager receiver, so your existing routes decide who gets which alert.
-- Retries do not send twice: a repeated notification within 5 minutes is skipped.
+- Retries do not send twice: a repeated notification within 5 minutes is skipped. Only when the answer of kwtSMS is
+  lost (network error) is the alert sent again: a phone can then get it twice, but no alert is lost.
 - Cost guards: messages cut to 2 SMS pages by default, at most 10 numbers per alert, at most 30 SMS per minute.
 - English and Arabic. Arabic is sent as Unicode (70 characters per SMS page).
 - Permanent kwtSMS errors (wrong login, zero balance) are not retried; a full queue or a network error is.

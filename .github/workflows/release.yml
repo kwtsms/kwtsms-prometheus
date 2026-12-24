@@ -1,4 +1,4 @@
-# 2026-11-06 20:16 +03: publish the Docker image the README points to (ghcr.io/kwtsms/kwtsms-prometheus) on a
+# Publish the Docker image the README points to (ghcr.io/kwtsms/kwtsms-prometheus) on a
 # version tag, after the tests pass. Uses the workflow's own token (packages: write), no stored secret.
 name: Release
 
